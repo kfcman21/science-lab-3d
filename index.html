@@ -136,7 +136,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <div><b>4 대</b><span>창틀 환풍기 + 천장 환기구 6곳</span></div>
 <div><b>1 대</b><span>눈세척기 · 개수대 앞쪽 끝, 교사 책상 옆</span></div>
 </div>
-<p class="note">사진을 보고 재구성한 것으로, 치수는 학교 표준 교실 기준 추정값입니다(실측 아님). 제어반 DESK 번호와 실험대의 대응, 조별 현미경 배치는 추정입니다. 현미경 화면은 표본을 그린 예시 그림입니다.</p>
+<p class="note">사진을 보고 재구성한 것으로, 치수는 학교 표준 교실 기준 추정값입니다(실측 아님). 제어반 DESK 번호와 실험대의 대응, 조별 현미경 배치는 추정입니다. 현미경 화면은 AI로 만든 예시 사진입니다(실제 촬영 아님).</p>
 </div></section>
 
 <script>
@@ -248,7 +248,7 @@ function drawSpec(kind){const r=rng(kind.length*977);let g='';
 const spec=document.getElementById('spec'),slbl=document.getElementById('slbl');
 const MAGS={40:1,100:1.6,400:2.6};
 function drawPreview(){const k=S.spec[S.src],z=MAGS[S.mag];
- spec.innerHTML=`<g transform="translate(320 200) scale(${z}) translate(-320 -200)">${drawSpec(k)}</g>`+
+ spec.innerHTML=`<g transform="translate(320 200) scale(${z}) translate(-320 -200)"><image href="specimens/${k}.jpg" x="0" y="0" width="640" height="400" preserveAspectRatio="xMidYMid slice"/></g>`+
  '<path d="M0 200H640M320 0V400" stroke="#d0342c" stroke-width="1.2" opacity=".6"/>'+
  Array.from({length:21},(_,i)=>`<line x1="${120+i*20}" y1="196" x2="${120+i*20}" y2="${i%5?202:206}" stroke="#d0342c" stroke-width="1.2" opacity=".7"/>`).join('')+
  `<rect x="0" y="372" width="640" height="28" fill="#20252b" opacity=".82"/><text x="12" y="391" font-size="14" fill="#fff" font-family="Noto Sans KR,sans-serif">${S.mag}×  ·  ${SPECS[k]}</text><text x="628" y="391" font-size="14" fill="#9fe" text-anchor="end" font-family="Noto Sans KR,sans-serif">${S.share&&true?'● 전자칠판 공유':'○ 공유 안 함'}</text>`;
@@ -379,7 +379,9 @@ function pat(id,sc){const t=8*sc;return{
  cell:`<pattern id="${id}cell" width="${t}" height="${t}" patternUnits="userSpaceOnUse"><rect width="${t}" height="${t}" fill="#a6e3d3"/><circle cx="${2*sc}" cy="${2*sc}" r="${1.7*sc}" fill="#d93a7c"/><circle cx="${6*sc}" cy="${5*sc}" r="${1.5*sc}" fill="#e45a90"/><circle cx="${3*sc}" cy="${6.6*sc}" r="${sc}" fill="#8a3aa0"/></pattern>`,
  ant:`<pattern id="${id}ant" width="${t*3}" height="${t*2}" patternUnits="userSpaceOnUse"><rect width="${t*3}" height="${t*2}" fill="#b8ddd5"/><ellipse cx="${t*1.5}" cy="${t*1.15}" rx="${t*.8}" ry="${t*.7}" fill="#b5601f"/><path d="M${t*1.2} ${t*.5}L${t*.9} 0M${t*1.6} ${t*.5}L${t*1.7} 0" stroke="#8a3f12" stroke-width="${sc}"/></pattern>`,
  leaf:`<pattern id="${id}leaf" width="${t}" height="${t}" patternUnits="userSpaceOnUse"><rect width="${t}" height="${t}" fill="#b6d64a"/><circle cx="${4*sc}" cy="${4*sc}" r="${3*sc}" fill="#94c032" stroke="#6f9a1e" stroke-width="${.5*sc}"/><circle cx="${4.6*sc}" cy="${3.4*sc}" r="${.8*sc}" fill="#4f7d12"/></pattern>`}}
-const DEFS='<defs>'+Object.values(pat('m-',1)).join('')+Object.values(pat('b-',3.2)).join('')+'</defs>';
+const IMGPAT=id=>Object.keys(SPECS).map(k=>`<pattern id="${id}${k}" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="specimens/${k}.jpg" width="1" height="1" preserveAspectRatio="xMidYMid slice"/></pattern>`).join('');
+const DEFS='<defs>'+IMGPAT('m-')+IMGPAT('b-')+'</defs>';
+Object.keys(SPECS).forEach(k=>{const i=new Image();i.src='specimens/'+k+'.jpg'});
 const LABELS=[['전자칠판',[0,2.75,W/2],'F'],['교사용 현미경',[CART[0],1.95,CART[1]]],['눈세척기',[EYE[0],1.4,EYE[1]]],['실험 개수대',[6.6,1.45,W-.33]],['환풍기',[FANS[1],2.55,W],'S'],['환풍기',[FANS[3],2.55,W],'S'],['교사용 책상',[1.8,1.45,6.6]],['붙박이 수납장',[L-.3,2.7,W/2],'B'],['출입문',[1.0,2.3,0],'N'],['출입문',[10.3,2.3,0],'N']];
 function render(){build();
  const near=new Set();[['F',-.1,W/2],['B',L+.1,W/2],['N',L/2,-.1],['S',L/2,W+.1]].forEach(([k,x,z])=>{if(V(x,z)[1]<0)near.add(k)});
