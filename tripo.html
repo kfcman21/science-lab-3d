@@ -34,7 +34,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-const embed=new URLSearchParams(location.search).has('embed');if(embed){document.body.classList.add('embed');document.getElementById('back').target='_top';}
+const QS=new URLSearchParams(location.search);const embed=QS.has('embed');if(QS.has('panel'))document.getElementById('cord').style.display='none';if(embed){document.body.classList.add('embed');document.getElementById('back').target='_top';}
 const canvas=document.getElementById('c');
 const R=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -56,7 +56,7 @@ const SINKS=[0,1,2,3,4,5].map(i=>2.05+i*1.6);
 const BAYS=[[1.5,5.6],[6.4,10.5]];
 const FANS=BAYS.flatMap(([a,b])=>[a+.35,b-.35]);
 const CART=[.9,3.1];
-const UP=2.32,DOWN=1.45;
+const UP=2.32,DOWN=0.84;
 const X=x=>x-L/2, Z=z=>z-W/2;
 
 const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:o.r??0.6,metalness:o.m??0,transparent:o.t!=null,opacity:o.t??1});
@@ -113,7 +113,7 @@ box(0.6,0.72,0.7,M('#d7dadd',{r:.5,m:.2}),X(CART[0]),0.36,Z(CART[1]));
 const FILES=['lab-table','lab-stool','display-microscope','sink-unit','eyewash','exhaust-fan','teacher-desk','teacher-chair','ceiling-outlet'];
 const lb=document.getElementById('lb'),lt=document.getElementById('lt');let done=0;
 const loader=new GLTFLoader();const LIB={};
-await Promise.all(FILES.map(f=>loader.loadAsync('models/'+f+'.glb').then(g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});LIB[f]=g.scene;})
+await Promise.all(FILES.map(f=>loader.loadAsync('models/'+f+'.glb').then(g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});if(f==='ceiling-outlet'||f==='eyewash')g.scene.traverse(o=>{if(o.isMesh){const m=o.material;m.metalnessMap=null;m.roughnessMap=null;m.metalness=0.9;m.roughness=0.22;m.envMapIntensity=2.2;m.color.setScalar(f==='eyewash'?1.6:1.9);m.needsUpdate=true;}});LIB[f]=g.scene;})
  .catch(e=>{console.warn(f,e);LIB[f]=null}).finally(()=>{done++;lb.style.width=(done/FILES.length*100)+'%';lt.textContent=`Tripo 3D 모델 불러오는 중… ${done}/${FILES.length}`})));
 /* place: 모델을 rotY만큼 돌린 뒤 [sx,sy,sz](m) 상자에 맞춰 놓음. fit:'stretch'는 세 축 각각, 숫자는 높이 기준 균등 */
 function place(key,x,z,{y=0,rotY=0,size,h,parent=S}={}){const src=LIB[key];const outer=new THREE.Group();parent.add(outer);
@@ -132,18 +132,19 @@ const labels=[];function label(txt,x,y,z,sc=1,col='#12a878'){const c=document.cr
 // 학생 실험대 6조 + 의자 24 + 현미경 6
 const cords=[];
 TABLES.forEach(t=>{const x=X(t.x),z=Z(t.z);
- place('lab-table',x,z,{size:[1.2,0.78,1.6]});
+ place('lab-table',x,z,{size:[1.2,0.83,1.6]});
  [[-0.75,-0.38],[-0.75,0.38],[0.75,-0.38],[0.75,0.38]].forEach(([dx,dz])=>place('lab-stool',x+dx,z+dz,{h:0.62,rotY:Math.random()*6.28}));
- place('display-microscope',x,z-0.46,{y:0.78,h:0.44,rotY:Math.PI/2});
+ place('display-microscope',x,z-0.46,{y:0.83,h:0.44,rotY:Math.PI/2});
  // 천장 승강식 콘센트
- const o=place('ceiling-outlet',x,z+0.25,{h:0.5});o.userData={h:DOWN};o.position.y=DOWN;
- const cab=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,1,8),M('#202325'));cab.position.set(x,0,z+0.25);S.add(cab);o.userData.cab=cab;cords.push(o);
- label(t.n+'조',x,1.25,z+0.45,1.1);});
+ const o=place('ceiling-outlet',x,z,{size:[0.22,0.34,0.22]});o.position.y=DOWN;o.userData.n=t.n;
+ const cab=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,1,8),M('#202325'));cab.position.set(x,0,z);S.add(cab);o.userData.cab=cab;cords.push(o);
+ const cp=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.03,24),M('#e9eaeb'));cp.position.set(x,H-0.015,z);S.add(cp);
+ label(t.n+'조',x,1.25,z+0.5,1.1);});
 // 실험 개수대 6구(창측)
-SINKS.forEach(sx=>place('sink-unit',X(sx),Z(W-0.33),{rotY:Math.PI/2,size:[1.56,0.9,0.66]}));
+SINKS.forEach(sx=>place('sink-unit',X(sx),Z(W-0.33),{rotY:Math.PI/2,size:[1.56,1.28,0.66]}));
 label('실험 개수대 · 싱크 6구',X(6.2),1.35,Z(W-0.35),1);
 // 눈세척기
-place('eyewash',X(0.72),Z(W-0.35),{h:1.0});label('눈세척기',X(0.72),1.3,Z(W-0.35),0.95,'#1a8f45');
+place('eyewash',X(1.62),Z(8.27),{y:0.85,h:0.34});label('눈세척기',X(1.62),1.6,Z(8.15),0.95,'#1a8f45');
 // 창틀 환풍기 4대
 FANS.forEach(fx=>place('exhaust-fan',X(fx),Z(W)-0.14,{y:1.95,h:0.42,rotY:Math.PI/2}));
 label('환풍기',X(FANS[1]),2.6,Z(W)-0.2,0.85);label('환풍기',X(FANS[2]),2.6,Z(W)-0.2,0.85);
@@ -156,7 +157,7 @@ place('display-microscope',X(CART[0]),Z(CART[1]),{y:0.72,h:0.44,rotY:Math.PI});l
 label('전자칠판',X(0)+0.1,2.35,Z(4.2)+1.15,0.95);label('붙박이 수납장',X(L)-0.3,2.65,0,0.95);
 
 function setCords(dt){cords.forEach(o=>{const tg=o.userData.tg??DOWN;const d=tg-o.position.y;if(Math.abs(d)>1e-3)o.position.y+=Math.sign(d)*Math.min(Math.abs(d),dt*0.5);
- const top=o.position.y+0.5,cab=o.userData.cab;cab.scale.y=Math.max(0.001,H-top);cab.position.y=top+(H-top)/2;});}
+ const top=o.position.y+0.34,cab=o.userData.cab;cab.scale.y=Math.max(0.001,H-top);cab.position.y=top+(H-top)/2;});}
 
 /* 시점 */
 const views={bird:[[X(15.2),11.6,Z(-6.2)],[X(6),0,Z(4.2)]],front:[[X(0.6),1.75,Z(1.2)],[X(8),0.7,Z(4.6)]],eye:[[X(10.9),1.2,Z(2.85)],[X(1),0.95,Z(4.3)]]};
@@ -170,5 +171,6 @@ function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspe
 addEventListener('resize',()=>{resize();setView(cur)});resize();setView('bird');
 const ld=document.getElementById('load');ld.style.opacity=0;setTimeout(()=>ld.remove(),600);
 let last=performance.now();(function loop(now=performance.now()){const dt=Math.min(.1,(now-last)/1000);last=now;setCords(dt);ctl.update();labels.forEach(s=>{const f=Math.min(1,Math.max(.25,cam.position.distanceTo(s.position)/10));s.scale.set(s.userData.base.x*f,s.userData.base.y*f,1);});R.render(S,cam);requestAnimationFrame(loop)})();
+window.__setCordH=h=>{cords.forEach(o=>{const v=h[o.userData.n];if(v!=null){o.userData.tg=v;o.position.y=v;}})};
 window.__ready=true;window.__setView=setView;window.__cam=cam;window.__ctl=ctl;window.__S=S;
 </script></body></html>
