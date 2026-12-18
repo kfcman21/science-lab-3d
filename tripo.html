@@ -1,0 +1,174 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>지능형과학실 Tripo 3D 실감 모형</title>
+<meta name="description" content="Tripo AI로 만든 실험대·현미경·개수대 등 3D 모델을 평면도 배치대로 놓은 지능형과학실 3D 실감 모형">
+<meta property="og:title" content="지능형과학실 Tripo 3D 실감 모형"><meta property="og:image" content="tripo-preview.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#eef1f3;font-family:"Noto Sans KR",system-ui,sans-serif;overflow:hidden;color:#14181b}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+header{position:fixed;left:0;right:0;top:0;padding:12px 16px;pointer-events:none;background:linear-gradient(#eef1f3,rgba(238,241,243,0))}
+header h1{margin:0;font-size:clamp(18px,2.6vw,26px);font-weight:800}header p{margin:2px 0 0;font-size:13px;color:#5d656c}
+body.embed header{display:none}
+#ui{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(96vw,820px)}
+#ui button,#ui a{font:500 14px "Noto Sans KR",sans-serif;min-height:40px;padding:0 14px;border:1px solid #cdd4da;border-radius:20px;background:rgba(255,255,255,.95);box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer;color:#14181b;display:inline-flex;align-items:center;text-decoration:none}
+#ui button.on{background:#12a878;color:#fff;border-color:#12a878}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#eef1f3;font-size:15px;color:#3b444b;transition:opacity .5s}
+#load .bar{width:min(320px,70vw);height:8px;border-radius:4px;background:#d6dde2;overflow:hidden}#load .bar i{display:block;height:100%;width:0;background:#12a878;transition:width .3s}
+#note{position:fixed;right:10px;top:10px;font-size:12px;color:#5d656c;background:rgba(255,255,255,.88);padding:5px 9px;border-radius:8px;max-width:340px;line-height:1.45}
+body:not(.embed) #note{top:auto;bottom:max(64px,calc(env(safe-area-inset-bottom) + 58px))}
+#note b{color:#12a878}
+@media (max-width:640px){#ui button,#ui a{font-size:13px;padding:0 10px;min-height:38px}#note{font-size:11px;max-width:60vw}body:not(.embed) #note{bottom:110px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+</head><body><canvas id="c" tabindex="0" aria-label="지능형과학실 3D 실감 모형. 끌어서 회전, 휠로 확대"></canvas>
+<header><h1>지능형과학실 3D 실감 모형</h1><p>실험대·의자·현미경·개수대 등 장비 9종을 Tripo AI 3D 모델로 만들어 평면도 배치대로 놓았습니다 · 끌어서 회전, 휠/두 손가락으로 확대</p></header>
+<div id="note"><b>Tripo 3D</b> 장비 모델 9종 · 배치·치수는 평면도(12.0 × 8.4 m) 기준 추정값</div>
+<div id="ui">
+<button data-v="bird" class="on">조감도</button><button data-v="front">교탁에서</button><button data-v="eye">학생 눈높이</button>
+<button id="auto" aria-pressed="false">자동 회전</button><button id="cord" aria-pressed="false">콘센트 올림</button><button id="lbl" class="on" aria-pressed="true">이름표</button>
+<a id="back" href="./">조감도·평면도</a>
+</div>
+<div id="load"><div id="lt">Tripo 3D 모델 불러오는 중…</div><div class="bar"><i id="lb"></i></div></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const embed=new URLSearchParams(location.search).has('embed');if(embed){document.body.classList.add('embed');document.getElementById('back').target='_top';}
+const canvas=document.getElementById('c');
+const R=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;R.outputColorSpace=THREE.SRGBColorSpace;
+const S=new THREE.Scene();S.background=new THREE.Color('#eef1f3');
+const pm=new THREE.PMREMGenerator(R);S.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;S.environmentIntensity=0.6;
+const cam=new THREE.PerspectiveCamera(30,1,0.05,200);
+const ctl=new OrbitControls(cam,canvas);ctl.enableDamping=true;ctl.minDistance=1.2;ctl.maxDistance=40;ctl.maxPolarAngle=Math.PI/2.05;
+S.add(new THREE.HemisphereLight('#ffffff','#cdbfa8',0.9));
+const sun=new THREE.DirectionalLight('#ffffff',1.7);sun.position.set(-3,12,9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-9,right:9,top:8,bottom:-8,near:1,far:40});sun.shadow.bias=-0.0005;sun.shadow.normalBias=0.02;S.add(sun);
+const fill=new THREE.DirectionalLight('#fff6ea',0.45);fill.position.set(8,6,-6);S.add(fill);
+
+/* ---------- 평면도와 같은 배치 (index.html과 동일한 값, 단위 m) ---------- */
+const L=12,W=8.4,H=2.7;
+const ROWS=[4.4,8.4],COLS=[1.7,4.0,6.0];
+const TABLES=[];ROWS.forEach((x,r)=>COLS.forEach((z,c)=>TABLES.push({x,z,n:r*3+(2-c)+1})));
+const SINKS=[0,1,2,3,4,5].map(i=>2.05+i*1.6);
+const BAYS=[[1.5,5.6],[6.4,10.5]];
+const FANS=BAYS.flatMap(([a,b])=>[a+.35,b-.35]);
+const CART=[.9,3.1];
+const UP=2.32,DOWN=1.45;
+const X=x=>x-L/2, Z=z=>z-W/2;
+
+const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:o.r??0.6,metalness:o.m??0,transparent:o.t!=null,opacity:o.t??1});
+function box(w,h,d,m,x,y,z,p=S){const g=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);g.position.set(x,y,z);g.castShadow=true;g.receiveShadow=true;p.add(g);return g}
+
+/* 바닥 */
+const fc=document.createElement('canvas');fc.width=1024;fc.height=1024;const fx=fc.getContext('2d');
+for(let i=0;i<16;i++)for(let j=0;j<5;j++){const off=(i%2)*128;fx.fillStyle='hsl(33,'+(44+Math.random()*8)+'%,'+(63+Math.random()*7)+'%)';fx.fillRect(j*256-off,i*64,256,64);fx.strokeStyle='rgba(120,80,40,.22)';fx.strokeRect(j*256-off,i*64,256,64);}
+const ft=new THREE.CanvasTexture(fc);ft.wrapS=ft.wrapT=THREE.RepeatWrapping;ft.repeat.set(4,2.8);ft.colorSpace=THREE.SRGBColorSpace;ft.anisotropy=8;
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(L,W),new THREE.MeshStandardMaterial({map:ft,roughness:.6}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;S.add(floor);
+box(L+0.4,0.1,W+0.4,M('#d9dee2',{r:.9}),0,-0.051,0);
+
+/* 벽: 안쪽만 보이는 면이라 바깥에서 보면 사라짐(인형의 집 방식) */
+function wallTex(len,draw){const c=document.createElement('canvas');c.width=Math.round(len*100);c.height=270;const g=c.getContext('2d');g.fillStyle='#f6f6f3';g.fillRect(0,0,c.width,c.height);
+ g.fillStyle='#d8dcd9';g.fillRect(0,258,c.width,12);draw(g,c);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+const yy=v=>270-v*100;
+function wall(len,tex,x,z,ry){const m=new THREE.Mesh(new THREE.PlaneGeometry(len,H),new THREE.MeshStandardMaterial({map:tex,roughness:.9}));m.position.set(x,H/2,z);m.rotation.y=ry;m.receiveShadow=true;S.add(m);return m}
+// 창측 벽(z=8.4): 안쪽에서 보면 왼쪽이 x=12(후면)… 평면 u = L - x
+const winT=wallTex(L,(g)=>{BAYS.forEach(([a,b])=>{const u0=(L-b)*100,u1=(L-a)*100;g.fillStyle='#bfe0f0';g.fillRect(u0,yy(2.45),u1-u0,145);
+ g.strokeStyle='#2f5a3d';g.lineWidth=7;g.strokeRect(u0,yy(2.45),u1-u0,145);for(let k=1;k<4;k++){const u=u0+(u1-u0)*k/4;g.beginPath();g.moveTo(u,yy(2.45));g.lineTo(u,yy(1.0));g.stroke();}
+ g.beginPath();g.moveTo(u0,yy(2.05));g.lineTo(u1,yy(2.05));g.stroke();});});
+wall(L,winT,0,Z(W),Math.PI);
+// 복도 벽(z=0): 안쪽에서 보면 왼쪽이 x=0
+const corT=wallTex(L,(g)=>{[[0.5,1.5],[9.8,10.8]].forEach(([a,b])=>{g.fillStyle='#c9a26b';g.fillRect(a*100,yy(2.1),(b-a)*100,210);g.fillStyle='#bfe0f0';g.fillRect(a*100+15,yy(1.75),(b-a)*100-30,40);g.strokeStyle='#8b6a3e';g.lineWidth=4;g.strokeRect(a*100,yy(2.1),(b-a)*100,210);});
+ g.fillStyle='#bfe0f0';g.fillRect(170,yy(2.4),790,45);g.strokeStyle='#c9a26b';g.lineWidth=6;g.strokeRect(170,yy(2.4),790,45);for(let u=170;u<960;u+=113){g.beginPath();g.moveTo(u,yy(2.4));g.lineTo(u,yy(1.95));g.stroke();}});
+wall(L,corT,0,Z(0),0);
+// 전면 벽(x=0): 안쪽에서 보면 왼쪽이 z=8.4(창측)
+const frT=wallTex(W,(g)=>{const v=z=>(W-z)*100;g.fillStyle='#ffffff';[[1.9,3.15],[5.25,6.5]].forEach(([a,b])=>{g.fillRect(v(b),yy(2.15),(b-a)*100,110);g.strokeStyle='#9aa0a6';g.lineWidth=4;g.strokeRect(v(b),yy(2.15),(b-a)*100,110);});
+ g.fillStyle='#12a878';g.fillRect(v(0.92),yy(1.4),34,40);});
+wall(W,frT,Z(0)*0+X(0),0,Math.PI/2);
+// 후면 벽(x=12)
+wall(W,wallTex(W,()=>{}),X(L),0,-Math.PI/2);
+
+/* 전자칠판: 현미경 화면을 공유한 모습 */
+const tl=new THREE.TextureLoader();
+const brd=new THREE.Group();brd.position.set(X(0)+0.05,1.55,Z(4.2));S.add(brd);
+box(0.08,1.15,1.95,M('#1b1e21',{r:.35}),0,0,0,brd);
+const scr=new THREE.Mesh(new THREE.PlaneGeometry(1.84,1.04),new THREE.MeshBasicMaterial({color:'#ffffff'}));scr.position.set(0.045,0,0);scr.rotation.y=Math.PI/2;brd.add(scr);
+tl.load('specimens/ant.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;scr.material.map=t;scr.material.needsUpdate=true;});
+box(0.25,0.06,1.6,M('#9aa0a6',{r:.4,m:.3}),0.1,-0.62,0,brd);
+// 태극기
+{const c=document.createElement('canvas');c.width=360;c.height=240;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,360,240);g.save();g.translate(180,120);g.rotate(Math.atan2(2,3));const r=60;
+ g.fillStyle='#cd2e3a';g.beginPath();g.arc(0,0,r,Math.PI,0);g.fill();g.fillStyle='#0047a0';g.beginPath();g.arc(0,0,r,0,Math.PI);g.fill();g.fillStyle='#cd2e3a';g.beginPath();g.arc(-r/2,0,r/2,0,7);g.fill();g.fillStyle='#0047a0';g.beginPath();g.arc(r/2,0,r/2,0,7);g.fill();g.restore();
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const f=new THREE.Mesh(new THREE.PlaneGeometry(0.54,0.36),new THREE.MeshBasicMaterial({map:t}));f.position.set(X(0)+0.02,2.42,Z(4.2));f.rotation.y=Math.PI/2;S.add(f);}
+
+/* 붙박이 수납장(후면) */
+{const g=new THREE.Group();S.add(g);box(0.6,2.4,W-0.1,M('#fbfbfa',{r:.3}),X(L)-0.3,1.2,0,g);
+ for(let z=0.9;z<W;z+=0.9)box(0.01,2.36,0.012,M('#c9cdd0'),X(L)-0.6,1.2,Z(z),g);for(let z=0.45;z<W;z+=0.9)box(0.02,0.16,0.03,M('#5f6368'),X(L)-0.61,1.0,Z(z),g);}
+
+/* 교사용 현미경 카트 */
+box(0.6,0.72,0.7,M('#d7dadd',{r:.5,m:.2}),X(CART[0]),0.36,Z(CART[1]));
+
+/* ---------- Tripo 모델 ---------- */
+const FILES=['lab-table','lab-stool','display-microscope','sink-unit','eyewash','exhaust-fan','teacher-desk','teacher-chair','ceiling-outlet'];
+const lb=document.getElementById('lb'),lt=document.getElementById('lt');let done=0;
+const loader=new GLTFLoader();const LIB={};
+await Promise.all(FILES.map(f=>loader.loadAsync('models/'+f+'.glb').then(g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});LIB[f]=g.scene;})
+ .catch(e=>{console.warn(f,e);LIB[f]=null}).finally(()=>{done++;lb.style.width=(done/FILES.length*100)+'%';lt.textContent=`Tripo 3D 모델 불러오는 중… ${done}/${FILES.length}`})));
+/* place: 모델을 rotY만큼 돌린 뒤 [sx,sy,sz](m) 상자에 맞춰 놓음. fit:'stretch'는 세 축 각각, 숫자는 높이 기준 균등 */
+function place(key,x,z,{y=0,rotY=0,size,h,parent=S}={}){const src=LIB[key];const outer=new THREE.Group();parent.add(outer);
+ if(!src){box(size?size[0]:.3,size?size[1]:h||.3,size?size[2]:.3,M('#ccc'),x,y+(size?size[1]:h||.3)/2,z,outer);return outer}
+ const inner=src.clone(true);inner.rotation.y=rotY;const mid=new THREE.Group();mid.add(inner);mid.updateMatrixWorld(true);
+ const b=new THREE.Box3().setFromObject(mid),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
+ inner.position.set(-c.x,-b.min.y,-c.z).applyAxisAngle(new THREE.Vector3(0,1,0),0);
+ const wrap=new THREE.Group();wrap.add(inner);inner.position.set(-c.x,-b.min.y,-c.z);
+ if(size)wrap.scale.set(size[0]/s.x,size[1]/s.y,size[2]/s.z);else{const k=h/s.y;wrap.scale.set(k,k,k);}
+ outer.add(wrap);outer.position.set(x,y,z);return outer}
+
+const labels=[];function label(txt,x,y,z,sc=1,col='#12a878'){const c=document.createElement('canvas');const g0=c.getContext('2d');g0.font='800 56px "Noto Sans KR",sans-serif';const tw=g0.measureText(txt).width;const cw=Math.ceil(tw+90);c.width=cw;c.height=112;const g=c.getContext('2d');
+ g.font='800 56px "Noto Sans KR",sans-serif';g.fillStyle='rgba(255,255,255,.94)';g.strokeStyle=col;g.lineWidth=6;g.beginPath();g.roundRect(4,8,cw-8,96,40);g.fill();g.stroke();g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,cw/2,58);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false}));s.scale.set(0.3*sc*cw/112,0.3*sc,1);s.position.set(x,y,z);s.renderOrder=10;s.userData.base=s.scale.clone();S.add(s);labels.push(s);}
+
+// 학생 실험대 6조 + 의자 24 + 현미경 6
+const cords=[];
+TABLES.forEach(t=>{const x=X(t.x),z=Z(t.z);
+ place('lab-table',x,z,{size:[1.2,0.78,1.6]});
+ [[-0.75,-0.38],[-0.75,0.38],[0.75,-0.38],[0.75,0.38]].forEach(([dx,dz])=>place('lab-stool',x+dx,z+dz,{h:0.62,rotY:Math.random()*6.28}));
+ place('display-microscope',x,z-0.46,{y:0.78,h:0.44,rotY:Math.PI/2});
+ // 천장 승강식 콘센트
+ const o=place('ceiling-outlet',x,z+0.25,{h:0.5});o.userData={h:DOWN};o.position.y=DOWN;
+ const cab=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,1,8),M('#202325'));cab.position.set(x,0,z+0.25);S.add(cab);o.userData.cab=cab;cords.push(o);
+ label(t.n+'조',x,1.25,z+0.45,1.1);});
+// 실험 개수대 6구(창측)
+SINKS.forEach(sx=>place('sink-unit',X(sx),Z(W-0.33),{rotY:Math.PI/2,size:[1.56,0.9,0.66]}));
+label('실험 개수대 · 싱크 6구',X(6.2),1.35,Z(W-0.35),1);
+// 눈세척기
+place('eyewash',X(0.72),Z(W-0.35),{h:1.0});label('눈세척기',X(0.72),1.3,Z(W-0.35),0.95,'#1a8f45');
+// 창틀 환풍기 4대
+FANS.forEach(fx=>place('exhaust-fan',X(fx),Z(W)-0.14,{y:1.95,h:0.42,rotY:Math.PI/2}));
+label('환풍기',X(FANS[1]),2.6,Z(W)-0.2,0.85);label('환풍기',X(FANS[2]),2.6,Z(W)-0.2,0.85);
+// 교사용 책상·의자
+place('teacher-desk',X(1.8),Z(6.3),{rotY:Math.PI/2,size:[0.8,0.76,1.8]});
+place('teacher-chair',X(1.05),Z(6.3),{h:1.0,rotY:-Math.PI/2});
+label('교사용 책상',X(1.8),1.25,Z(6.3),0.95);
+// 교사용 현미경(카트 위)
+place('display-microscope',X(CART[0]),Z(CART[1]),{y:0.72,h:0.44,rotY:Math.PI});label('교사용 현미경',X(CART[0]),1.45,Z(CART[1]),0.95);
+label('전자칠판',X(0)+0.1,2.35,Z(4.2)+1.15,0.95);label('붙박이 수납장',X(L)-0.3,2.65,0,0.95);
+
+function setCords(dt){cords.forEach(o=>{const tg=o.userData.tg??DOWN;const d=tg-o.position.y;if(Math.abs(d)>1e-3)o.position.y+=Math.sign(d)*Math.min(Math.abs(d),dt*0.5);
+ const top=o.position.y+0.5,cab=o.userData.cab;cab.scale.y=Math.max(0.001,H-top);cab.position.y=top+(H-top)/2;});}
+
+/* 시점 */
+const views={bird:[[X(15.2),11.6,Z(-6.2)],[X(6),0,Z(4.2)]],front:[[X(0.6),1.75,Z(1.2)],[X(8),0.7,Z(4.6)]],eye:[[X(10.9),1.2,Z(2.85)],[X(1),0.95,Z(4.3)]]};
+let cur='bird';function setView(v){cur=v;const[p,t]=views[v];const k=v==='bird'?Math.max(1,1.35/cam.aspect):1;cam.position.set(t[0]+(p[0]-t[0])*k,t[1]+(p[1]-t[1])*k,t[2]+(p[2]-t[2])*k);ctl.target.set(...t);ctl.update();
+ document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+const autoB=document.getElementById('auto');autoB.onclick=()=>{ctl.autoRotate=!ctl.autoRotate;ctl.autoRotateSpeed=1.2;autoB.classList.toggle('on',ctl.autoRotate);autoB.setAttribute('aria-pressed',ctl.autoRotate)};
+const cordB=document.getElementById('cord');let up=false;cordB.onclick=()=>{up=!up;cords.forEach(o=>o.userData.tg=up?UP:DOWN);cordB.textContent=up?'콘센트 내림':'콘센트 올림';cordB.classList.toggle('on',up);cordB.setAttribute('aria-pressed',up)};
+const lblB=document.getElementById('lbl');lblB.onclick=()=>{const v=!labels[0].visible;labels.forEach(l=>l.visible=v);lblB.classList.toggle('on',v);lblB.setAttribute('aria-pressed',v)};
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+addEventListener('resize',()=>{resize();setView(cur)});resize();setView('bird');
+const ld=document.getElementById('load');ld.style.opacity=0;setTimeout(()=>ld.remove(),600);
+let last=performance.now();(function loop(now=performance.now()){const dt=Math.min(.1,(now-last)/1000);last=now;setCords(dt);ctl.update();labels.forEach(s=>{const f=Math.min(1,Math.max(.25,cam.position.distanceTo(s.position)/10));s.scale.set(s.userData.base.x*f,s.userData.base.y*f,1);});R.render(S,cam);requestAnimationFrame(loop)})();
+window.__ready=true;window.__setView=setView;window.__cam=cam;window.__ctl=ctl;window.__S=S;
+</script></body></html>

@@ -137,6 +137,26 @@ h1{font-size:clamp(26px,7.6vw,34px);line-height:1.15}
 </aside>
 </div></section>
 
+<section class="band" style="padding-top:8px" id="tripo"><div class="in">
+<h2>Tripo 3D 실감 모형</h2>
+<p>실험대·의자·디스플레이 현미경·실험 개수대·눈세척기·환풍기·교사용 책상과 의자·천장 승강식 콘센트 9종을 Tripo AI로 3D 모델로 만들어, 아래 평면도와 같은 자리에 놓았습니다. 끌어서 돌려 보고, 교탁·학생 눈높이 시점으로 바꾸거나 콘센트를 올리고 내려 볼 수 있습니다.</p>
+<div class="t3d" id="t3d">
+<img src="tripo-preview.jpg" alt="Tripo 3D 모델로 꾸민 지능형과학실 조감도 미리보기" loading="lazy" width="1200" height="750">
+<button type="button" id="t3dgo">3D 모형 불러오기 <small>(약 13 MB)</small></button>
+</div>
+<p class="note" style="margin-top:8px"><a href="tripo.html" target="_blank" rel="noopener">전체 화면으로 열기 ↗</a> · 3D 모델은 Tripo AI(H3.0)로 글에서 생성한 뒤 웹용으로 줄였습니다. 실제 기자재 사진을 본뜬 것이 아니라 비슷한 모양의 예시 모델입니다.</p>
+</div></section>
+<style>
+.t3d{position:relative;margin-top:14px;border-radius:14px;overflow:hidden;background:var(--stage);aspect-ratio:16/10;max-height:78vh}
+.t3d img,.t3d iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;display:block}
+.t3d button{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-height:48px;padding:0 22px;border-radius:24px;border:0;background:var(--acc);color:#fff;font:700 16px "Noto Sans KR",sans-serif;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.t3d button small{font-weight:500;opacity:.85}
+@media(max-width:640px){.t3d{aspect-ratio:3/4}}
+</style>
+<script>
+document.getElementById('t3dgo').addEventListener('click',()=>{const w=document.getElementById('t3d');const f=document.createElement('iframe');f.src='tripo.html?embed=1';f.title='지능형과학실 Tripo 3D 실감 모형';f.allow='fullscreen';w.innerHTML='';w.appendChild(f);});
+</script>
+
 <section class="band" style="padding-top:8px"><div class="in mic">
 <div>
 <div class="mon"><svg id="spec" viewBox="0 0 640 400" role="img" aria-label="현미경 화면"></svg></div>
